@@ -54,6 +54,41 @@ async def run_travel_agent(user_request):
 
     return response["messages"]
 
+async def critic_agent(user_request, plan):
+    llm = ChatOllama(
+        model="qwen3.5:2b",
+        temperature=0,
+        reasoning=False
+    )
+
+    critic = create_agent(
+        model=llm,
+        system_prompt="Validate the travel plan and identify errors."
+    )
+
+    response = await critic.ainvoke({
+        "messages": [{
+            "role": "user",
+            "content": f"Request: {user_request}\nPlan: {plan}"
+        }]
+    })
+
+    return response["messages"][-1].content
+
+async def plan_with_budget(query, days, max_budget):
+    cost = days * 100
+
+    if cost > max_budget:
+        days = int(max_budget / 100)
+
+        if days == 0:
+            return None
+
+        query += f"\nReplan the trip for {days} days."
+
+    query += f"\nMaximum budget: {max_budget} USD."
+
+    return await run_travel_agent(query)
 
 if __name__ == "__main__":
     query = input("Describe your trip: ")
